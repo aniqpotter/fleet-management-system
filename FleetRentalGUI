@@ -1,0 +1,210 @@
+package fleetmanagement;
+
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import javax.swing.*;
+
+/**
+ * Assignment 3: Event-Driven GUI with Polymorphism
+ * Built on Assignment 2's fleetmanagement package.
+ */
+public class FleetRentalGUI extends JFrame {
+
+    // Supporting model objects from Assignment 2
+    private FleetManager manager;
+
+    // Java Swing GUI Components (10+ components)
+    private JComboBox<String> vehicleComboBox;
+    private JTextField customerNameField;
+    private JTextField customerIdField;
+    private JTextField rentalDaysField;
+    private JCheckBox loyaltyCheckBox;
+    private JCheckBox licenseValidCheckBox;
+    private JButton bookButton;
+    private JButton inspectButton;
+    private JButton viewFleetButton;
+    private JButton clearButton;
+    private JTextArea outputArea;
+
+    public FleetRentalGUI() {
+        // 1. Initialize FleetManager with sample Car & Motorcycle objects
+        manager = new FleetManager("Shah Alam Central Branch");
+        manager.addVehicle(new Car("C001", "Perodua", "Myvi", 115.00, 5, "Automatic"));
+        manager.addVehicle(new Car("C002", "Toyota", "Innova", 240.00, 7, "Automatic"));
+        manager.addVehicle(new Motorcycle("M001", "Yamaha", "Y15ZR", 45.00, 150, true));
+        manager.addVehicle(new Motorcycle("M002", "Kawasaki", "Ninja 250", 112.50, 250, true));
+
+        // 2. Frame setup
+        setTitle("MSU Fleet Management & Vehicle Rental System");
+        setSize(720, 520);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout(10, 10));
+
+        // 3. Header Panel
+        JPanel headerPanel = new JPanel();
+        headerPanel.setBackground(new Color(139, 0, 41));
+        JLabel titleLabel = new JLabel("VEHICLE RENTAL & FLEET MANAGEMENT SYSTEM");
+        titleLabel.setForeground(Color.WHITE);
+        titleLabel.setFont(new Font("Calibri", Font.BOLD, 18));
+        headerPanel.add(titleLabel);
+        add(headerPanel, BorderLayout.NORTH);
+
+        // 4. Form Input Panel (GridLayout)
+        JPanel formPanel = new JPanel(new GridLayout(5, 2, 10, 8));
+        formPanel.setBorder(BorderFactory.createTitledBorder("Booking & Customer Details"));
+
+        formPanel.add(new JLabel("Select Vehicle (Polymorphic):"));
+        vehicleComboBox = new JComboBox<>(new String[]{
+                "C001 - Perodua Myvi (Car)",
+                "C002 - Toyota Innova (Car)",
+                "M001 - Yamaha Y15ZR (Motorcycle)",
+                "M002 - Kawasaki Ninja 250 (Motorcycle)"
+        });
+        formPanel.add(vehicleComboBox);
+
+        formPanel.add(new JLabel("Customer Name:"));
+        customerNameField = new JTextField();
+        formPanel.add(customerNameField);
+
+        formPanel.add(new JLabel("Customer ID:"));
+        customerIdField = new JTextField("CUST-101");
+        formPanel.add(customerIdField);
+
+        formPanel.add(new JLabel("Rental Days:"));
+        rentalDaysField = new JTextField("2");
+        formPanel.add(rentalDaysField);
+
+        loyaltyCheckBox = new JCheckBox("Loyalty Member (10% Discount)");
+        licenseValidCheckBox = new JCheckBox("Valid Driving License", true);
+        formPanel.add(loyaltyCheckBox);
+        formPanel.add(licenseValidCheckBox);
+
+        // 5. Button Panel
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 8));
+        bookButton = new JButton("Calculate & Book");
+        inspectButton = new JButton("Run Safety Inspection");
+        viewFleetButton = new JButton("View Available Fleet");
+        clearButton = new JButton("Clear Output");
+
+        buttonPanel.add(bookButton);
+        buttonPanel.add(inspectButton);
+        buttonPanel.add(viewFleetButton);
+        buttonPanel.add(clearButton);
+
+        // Combine form and buttons in center-top container
+        JPanel centerTopPanel = new JPanel(new BorderLayout(5, 5));
+        centerTopPanel.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        centerTopPanel.add(formPanel, BorderLayout.CENTER);
+        centerTopPanel.add(buttonPanel, BorderLayout.SOUTH);
+
+        // 6. Output Display Area with ScrollPane
+        outputArea = new JTextArea(12, 55);
+        outputArea.setEditable(false);
+        outputArea.setFont(new Font("Consolas", Font.PLAIN, 12));
+        JScrollPane scrollPane = new JScrollPane(outputArea);
+        scrollPane.setBorder(BorderFactory.createTitledBorder("System Output & Rental Receipt"));
+
+        JPanel mainCenter = new JPanel(new BorderLayout(8, 8));
+        mainCenter.add(centerTopPanel, BorderLayout.NORTH);
+        mainCenter.add(scrollPane, BorderLayout.CENTER);
+        add(mainCenter, BorderLayout.CENTER);
+
+        // 7. Attach Event Handlers
+        bookButton.addActionListener(new BookButtonListener());
+        inspectButton.addActionListener(new InspectButtonListener());
+        viewFleetButton.addActionListener(e -> displayFleet());
+        clearButton.addActionListener(e -> outputArea.setText(""));
+    }
+
+    // Helper: extracts Vehicle ID from JComboBox selection & returns polymorphic Vehicle reference
+    private Vehicle getSelectedVehicle() {
+        String selectedText = (String) vehicleComboBox.getSelectedItem();
+        if (selectedText == null) return null;
+        String vehicleId = selectedText.split(" - ")[0].trim();
+        return manager.findVehicleById(vehicleId); // Returns Car or Motorcycle as Vehicle
+    }
+
+    // Event Handler 1: Polymorphic Safety Inspection
+    private class InspectButtonListener implements ActionListener {
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            Vehicle selectedVehicle = getSelectedVehicle(); // Polymorphic reference
+            if (selectedVehicle == null) {
+                JOptionPane.showMessageDialog(FleetRentalGUI.this, "Vehicle not found!", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            outputArea.append("--- PRE-RENTAL SAFETY INSPECTION (POLYMORPHISM) ---\n");
+            // Dynamic method dispatch invokes Car or Motorcycle implementation
+            outputArea.append("[" + selectedVehicle.getVehicleId() + "] " + selectedVehicle.performInspection() + "\n\n");
+        }
+    }
+
+    // Event Handler 2: Polymorphic Cost Calculation & Booking
+    private class BookButtonListener implements ActionListener {
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            String name = customerNameField.getText().trim();
+            String custId = customerIdField.getText().trim();
+            String daysText = rentalDaysField.getText().trim();
+
+            if (name.isEmpty() || custId.isEmpty()) {
+                JOptionPane.showMessageDialog(FleetRentalGUI.this, "Please enter Customer Name and ID.", "Validation Error", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            int days;
+            try {
+                days = Integer.parseInt(daysText);
+                if (days <= 0) throw new NumberFormatException();
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(FleetRentalGUI.this, "Rental days must be a positive whole number.", "Invalid Input", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            if (!licenseValidCheckBox.isSelected()) {
+                JOptionPane.showMessageDialog(FleetRentalGUI.this, "Booking rejected: Valid driving license is required.", "Eligibility Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            // Polymorphic reference holding either Car or Motorcycle
+            Vehicle selectedVehicle = getSelectedVehicle();
+            if (selectedVehicle == null) {
+                outputArea.append("[Error] Selected vehicle not found.\n");
+                return;
+            }
+
+            // Dynamic dispatch calls Car.calculateRentalCost(days) OR Motorcycle.calculateRentalCost(days)
+            double baseCost = selectedVehicle.calculateRentalCost(days);
+            boolean isMember = loyaltyCheckBox.isSelected();
+            double discount = isMember ? baseCost * 0.10 : 0.0;
+            double totalPayable = baseCost - discount;
+
+            outputArea.append("=============== RENTAL RECEIPT ===============\n");
+            outputArea.append("Customer       : " + name + " (" + custId + ")\n");
+            outputArea.append("Loyalty Member : " + (isMember ? "Yes (10% Discount Applied)" : "No") + "\n");
+            outputArea.append("Vehicle        : " + selectedVehicle.getBrand() + " " + selectedVehicle.getModel()
+                    + " [" + selectedVehicle.getVehicleId() + "]\n");
+            outputArea.append("Duration       : " + days + " day(s)\n");
+            outputArea.append(String.format("Base Cost      : RM %.2f\n", baseCost));
+            outputArea.append(String.format("Discount       : RM %.2f\n", discount));
+            outputArea.append(String.format("TOTAL PAYABLE  : RM %.2f\n", totalPayable));
+            outputArea.append("==============================================\n\n");
+        }
+    }
+
+    private void displayFleet() {
+        outputArea.append("--- AVAILABLE FLEET ---\n");
+        outputArea.append("1. [C001] Perodua Myvi      | Car        | RM 115.00/day\n");
+        outputArea.append("2. [C002] Toyota Innova     | Car        | RM 240.00/day\n");
+        outputArea.append("3. [M001] Yamaha Y15ZR      | Motorcycle | RM  45.00/day\n");
+        outputArea.append("4. [M002] Kawasaki Ninja 250| Motorcycle | RM 112.50/day\n\n");
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            new FleetRentalGUI().setVisible(true);
+        });
+    }
+}
